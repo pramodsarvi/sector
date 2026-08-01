@@ -36,7 +36,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type Tab = "discover" | "chats" | "store" | "profile";
 
@@ -138,6 +138,16 @@ export default function HomePage() {
   const [toast, setToast] = useState("");
   const [dark, setDark] = useState(false);
 
+  useEffect(() => {
+    const syncTabFromHash = () => {
+      const tab = window.location.hash.replace("#", "") as Tab;
+      if (nav.some((item) => item.id === tab)) setActiveTab(tab);
+    };
+    syncTabFromHash();
+    window.addEventListener("hashchange", syncTabFromHash);
+    return () => window.removeEventListener("hashchange", syncTabFromHash);
+  }, []);
+
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return products;
@@ -162,12 +172,18 @@ export default function HomePage() {
     );
   }
 
+  function navigateTo(tab: Tab) {
+    setActiveTab(tab);
+    window.history.replaceState(null, "", `#${tab}`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   const activeTitle = nav.find((item) => item.id === activeTab)?.label;
 
   return (
     <main className={dark ? "app dark" : "app"}>
       <aside className="sidebar">
-        <button className="brand" onClick={() => setActiveTab("discover")} aria-label="SCTR home">
+        <button className="brand" onClick={() => navigateTo("discover")} aria-label="SCTR home">
           <span className="brand-mark"><span /></span>
           <span>SCTR</span>
         </button>
@@ -175,7 +191,7 @@ export default function HomePage() {
         <nav className="desktop-nav" aria-label="Primary navigation">
           <p className="nav-kicker">Explore</p>
           {nav.slice(0, 2).map(({ id, label, icon: Icon }) => (
-            <button key={id} className={activeTab === id ? "nav-item active" : "nav-item"} onClick={() => setActiveTab(id)}>
+            <button key={id} className={activeTab === id ? "nav-item active" : "nav-item"} onClick={() => navigateTo(id)}>
               <Icon size={19} strokeWidth={1.9} />
               <span>{label}</span>
               {id === "chats" && <span className="nav-count">2</span>}
@@ -183,7 +199,7 @@ export default function HomePage() {
           ))}
           <p className="nav-kicker second">Workspace</p>
           {nav.slice(2).map(({ id, label, icon: Icon }) => (
-            <button key={id} className={activeTab === id ? "nav-item active" : "nav-item"} onClick={() => setActiveTab(id)}>
+            <button key={id} className={activeTab === id ? "nav-item active" : "nav-item"} onClick={() => navigateTo(id)}>
               <Icon size={19} strokeWidth={1.9} />
               <span>{label}</span>
             </button>
@@ -194,7 +210,7 @@ export default function HomePage() {
           <div className="promo-icon"><Zap size={17} fill="currentColor" /></div>
           <strong>Grow your store</strong>
           <p>Finish your profile to get 2× more discovery.</p>
-          <button onClick={() => setActiveTab("store")}>View progress <ArrowRight size={14} /></button>
+          <button onClick={() => navigateTo("store")}>View progress <ArrowRight size={14} /></button>
         </div>
 
         <div className="sidebar-user">
@@ -226,7 +242,7 @@ export default function HomePage() {
               toggleSaved={toggleSaved}
               openProduct={setSelectedProduct}
               notify={notify}
-              setActiveTab={setActiveTab}
+              setActiveTab={navigateTo}
             />
           )}
           {activeTab === "chats" && (
@@ -249,7 +265,7 @@ export default function HomePage() {
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
         {nav.map(({ id, label, icon: Icon }) => (
-          <button key={id} className={activeTab === id ? "active" : ""} onClick={() => setActiveTab(id)}>
+          <button key={id} className={activeTab === id ? "active" : ""} onClick={() => navigateTo(id)}>
             <Icon size={21} strokeWidth={activeTab === id ? 2.3 : 1.8} />
             <span>{label}</span>
             {id === "chats" && <i />}
