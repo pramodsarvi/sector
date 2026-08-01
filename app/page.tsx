@@ -18,6 +18,7 @@ import {
   MapPin,
   Menu,
   MessageCircle,
+  Moon,
   MoreHorizontal,
   Package,
   Plus,
@@ -29,6 +30,7 @@ import {
   Star,
   Store,
   Sun,
+  ShieldCheck,
   TrendingUp,
   User,
   X,
@@ -235,6 +237,7 @@ export default function HomePage() {
               setMessage={setMessage}
               sentMessages={sentMessages}
               sendMessage={sendMessage}
+              notify={notify}
             />
           )}
           {activeTab === "store" && <StoreView notify={notify} />}
@@ -370,37 +373,52 @@ function DiscoverView({ search, setSearch, products, saved, toggleSaved, openPro
   );
 }
 
-function ChatsView({ selectedChat, setSelectedChat, message, setMessage, sentMessages, sendMessage }: {
+function ChatsView({ selectedChat, setSelectedChat, message, setMessage, sentMessages, sendMessage, notify }: {
   selectedChat: number;
   setSelectedChat: (index: number) => void;
   message: string;
   setMessage: (value: string) => void;
   sentMessages: string[];
   sendMessage: (event: FormEvent) => void;
+  notify: (text: string) => void;
 }) {
+  const [filter, setFilter] = useState<"all" | "unread" | "pickups">("all");
+  const [query, setQuery] = useState("");
   const current = conversations[selectedChat];
+  const filteredConversations = conversations.filter((chat) => {
+    const matchesQuery = chat.name.toLowerCase().includes(query.toLowerCase());
+    if (filter === "unread") return matchesQuery && chat.unread > 0;
+    if (filter === "pickups") return matchesQuery && chat.name === "Angel & Fraud";
+    return matchesQuery;
+  });
   return (
     <section className="chat-page">
-      <div className="page-intro"><div><span className="eyebrow simple">Stay connected</span><h1>Messages</h1><p>Questions, reservations, and friendly neighbourhood updates.</p></div><button className="primary-button"><Plus size={16} /> New message</button></div>
+      <div className="page-intro"><div><span className="eyebrow simple">Stay connected</span><h1>Messages</h1><p>Questions, reservations, and friendly neighbourhood updates.</p></div><button className="primary-button" onClick={() => notify("New message composer opened in demo mode")}><Plus size={16} /> New message</button></div>
       <div className="chat-shell">
         <aside className="conversation-panel">
-          <label className="mini-search"><Search size={17} /><input placeholder="Search conversations" /></label>
-          <div className="chat-filter"><button className="active">All</button><button>Unread</button><button>Pickups</button></div>
-          {conversations.map((chat, index) => (
+          <div className="conversation-title"><strong>Inbox</strong><span>{conversations.length} conversations</span></div>
+          <label className="mini-search"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search conversations" /></label>
+          <div className="chat-filter"><button className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>All</button><button className={filter === "unread" ? "active" : ""} onClick={() => setFilter("unread")}>Unread</button><button className={filter === "pickups" ? "active" : ""} onClick={() => setFilter("pickups")}>Pickups</button></div>
+          <div className="conversation-list">
+          {filteredConversations.map((chat) => {
+            const index = conversations.indexOf(chat);
+            return (
             <button className={selectedChat === index ? "conversation active" : "conversation"} key={chat.name} onClick={() => setSelectedChat(index)}>
               <span className="chat-avatar" style={{ background: chat.color }}>{chat.name.split(" ").map((word) => word[0]).slice(0, 2)}</span>
               <span className="chat-summary"><strong>{chat.name}</strong><small>{chat.message}</small></span>
               <span className="chat-status"><small>{chat.time}</small>{chat.unread > 0 && <i>{chat.unread}</i>}</span>
             </button>
-          ))}
+          )})}
+          {!filteredConversations.length && <div className="empty-conversations">No messages match this view.</div>}
+          </div>
         </aside>
         <article className="thread-panel">
-          <header className="thread-header"><span className="chat-avatar" style={{ background: current.color }}>{current.name.split(" ").map((word) => word[0]).slice(0, 2)}</span><div><strong>{current.name}</strong><span><i /> Typically replies in minutes</span></div><IconButton label="More options"><MoreHorizontal size={19} /></IconButton></header>
+          <header className="thread-header"><span className="chat-avatar" style={{ background: current.color }}>{current.name.split(" ").map((word) => word[0]).slice(0, 2)}</span><div><strong>{current.name}</strong><span><i /> {current.name === "Angel & Fraud" ? "Typically replies in minutes" : "Usually replies today"}</span></div><IconButton label="More options"><MoreHorizontal size={19} /></IconButton></header>
           <div className="thread-body">
             <span className="date-marker">Today</span>
-            <div className="bubble incoming">Hi Maverick! Your order is packed and ready for pickup.<small>10:26</small></div>
-            <div className="bubble outgoing">Perfect, I’ll be there in about 20 minutes.<small>10:29 · Read</small></div>
-            <div className="pickup-card"><span><ShoppingBag size={20} /></span><div><small>PICKUP #SCTR-482</small><strong>Ready at {current.name}</strong><p>Collect before 7:00 PM</p></div><ChevronRight size={18} /></div>
+            <div className="bubble incoming">{current.name === "Angel & Fraud" ? "Hi Maverick! Your order is packed and ready for pickup." : current.name === "Prasad Electronics" ? "Yes — the Studio Headphones come with a one-year warranty and are available today." : "We’re open until 8:30 PM today. Would you like us to keep it aside?"}<small>{current.name === "Angel & Fraud" ? "10:26" : current.name === "Prasad Electronics" ? "9:15" : "Yesterday"}</small></div>
+            <div className="bubble outgoing">{current.name === "Angel & Fraud" ? "Perfect, I’ll be there in about 20 minutes." : current.name === "Prasad Electronics" ? "Perfect, please keep one aside for me." : "Yes please — I’ll come by after work."}<small>{current.name === "Angel & Fraud" ? "10:29 · Read" : "10:31 · Delivered"}</small></div>
+            {current.name === "Angel & Fraud" ? <div className="pickup-card"><span><ShoppingBag size={20} /></span><div><small>PICKUP #SCTR-482</small><strong>Ready at {current.name}</strong><p>Collect before 7:00 PM</p></div><ChevronRight size={18} /></div> : <div className="product-context"><span><Package size={19} /></span><div><small>DISCUSSING</small><strong>{current.name === "Prasad Electronics" ? "Studio Headphones" : "AeroPress Clear"}</strong></div><span>{current.name === "Prasad Electronics" ? "₹7,999" : "₹4,390"}</span></div>}
             {sentMessages.map((text, index) => <div className="bubble outgoing" key={`${text}-${index}`}>{text}<small>Now · Sent</small></div>)}
           </div>
           <form className="message-composer" onSubmit={sendMessage}><button type="button" aria-label="Add attachment"><Plus size={19} /></button><input value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Write a message…" /><button className="send-button" aria-label="Send message"><Send size={17} /></button></form>
@@ -465,16 +483,16 @@ function StoreView({ notify }: { notify: (text: string) => void }) {
 function ProfileView({ dark, setDark, setSignOutOpen, notify }: { dark: boolean; setDark: (dark: boolean) => void; setSignOutOpen: (open: boolean) => void; notify: (text: string) => void }) {
   return (
     <section className="profile-page">
-      <div className="page-intro"><div><span className="eyebrow simple">Your account</span><h1>Profile & preferences</h1><p>Make SCTR feel like yours.</p></div></div>
+      <div className="page-intro profile-intro"><div><span className="eyebrow simple">Your account</span><h1>Your SCTR space</h1><p>Manage your local shopping identity, activity, and preferences.</p></div><button className="secondary-button" onClick={() => notify("Profile editor opened in demo mode")}><Settings size={16} /> Edit profile</button></div>
       <div className="profile-grid">
-        <article className="identity-card panel-card"><div className="avatar profile-avatar">MM<span><Sparkles size={14} /></span></div><h2>Maverick Medium</h2><p>mediummaverick@gmail.com</p><div className="badges"><span>MEMBER</span><span className="verified"><Check size={12} /> Verified</span></div><button className="secondary-button" onClick={() => notify("Profile editor opened in demo mode")}>Edit profile</button></article>
-        <article className="settings-card panel-card">
-          <div className="settings-group"><span className="settings-label">Account</span>
-            {[[Heart, "Saved products", "4 items you’re keeping an eye on"], [ShoppingBag, "Your pickups", "2 upcoming reservations"], [Clock3, "Contact history", "Calls, messages and pickups"]].map(([Icon, title, subtitle]) => { const SettingIcon = Icon as typeof Heart; return <button key={title as string} onClick={() => notify(`${title} opened in demo mode`)}><span className="setting-icon"><SettingIcon size={19} /></span><div><strong>{title as string}</strong><small>{subtitle as string}</small></div><ChevronRight size={17} /></button>; })}
-          </div>
-          <div className="settings-group"><span className="settings-label">Appearance</span><div className="theme-switch"><button className={!dark ? "active" : ""} onClick={() => setDark(false)}><Sun size={17} /> Light</button><button className={dark ? "active" : ""} onClick={() => setDark(true)}><Sparkles size={17} /> Dark</button></div></div>
-          <div className="settings-group danger-zone"><span className="settings-label">Session</span><button className="signout-row" onClick={() => setSignOutOpen(true)}><span className="setting-icon"><User size={19} /></span><div><strong>Sign out</strong><small>Sign out from this device</small></div><ChevronRight size={17} /></button></div>
-        </article>
+        <article className="identity-card panel-card"><div className="profile-cover"><span>MEMBER SINCE 2026</span><Sparkles size={24} /></div><div className="avatar profile-avatar">MM<span><Check size={13} /></span></div><div className="identity-copy"><h2>Maverick Medium</h2><p>mediummaverick@gmail.com</p></div><div className="badges"><span>MEMBER</span><span className="verified"><ShieldCheck size={12} /> Verified account</span></div><div className="profile-score"><div><span>Profile strength</span><strong>86%</strong></div><div className="profile-progress"><i /></div><small>Add a profile photo to complete it.</small></div><div className="profile-stats"><div><strong>04</strong><span>Saved items</span></div><div><strong>02</strong><span>Active pickups</span></div><div><strong>12</strong><span>Conversations</span></div></div></article>
+        <div className="profile-content">
+          <article className="settings-card panel-card"><div className="settings-heading"><div><span className="settings-label">Your activity</span><h2>Everything in one place</h2></div><span className="activity-label">Updated today</span></div>
+            <div className="activity-settings">{[[Heart, "Saved products", "4 items you’re keeping an eye on", "4"], [ShoppingBag, "Your pickups", "2 reservations ready to collect", "2"], [Clock3, "Contact history", "Calls, messages and pickups", ""]].map(([Icon, title, subtitle, count]) => { const SettingIcon = Icon as typeof Heart; return <button key={title as string} onClick={() => notify(`${title} opened in demo mode`)}><span className="setting-icon"><SettingIcon size={19} /></span><div><strong>{title as string}</strong><small>{subtitle as string}</small></div>{count ? <span className="setting-count">{count as string}</span> : null}<ChevronRight size={17} /></button>; })}</div>
+          </article>
+          <article className="appearance-card panel-card"><div><span className="settings-label">Appearance</span><h2>Easy on the eyes</h2><p>Choose the contrast that feels best for your day.</p></div><div className="theme-switch"><button className={!dark ? "active" : ""} onClick={() => setDark(false)}><Sun size={17} /> Light <small>Warm white</small></button><button className={dark ? "active" : ""} onClick={() => setDark(true)}><Moon size={17} /> Dark <small>True black</small></button></div></article>
+          <article className="session-card panel-card"><div><span className="settings-label">Session</span><h2>Signed in on this device</h2><p>Manage access to your account.</p></div><button className="signout-row" onClick={() => setSignOutOpen(true)}><span className="setting-icon"><User size={19} /></span><div><strong>Sign out</strong><small>Sign out from this device</small></div><ChevronRight size={17} /></button></article>
+        </div>
       </div>
     </section>
   );
