@@ -36,7 +36,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
 
 type Tab = "discover" | "chats" | "store" | "profile";
 
@@ -118,6 +118,13 @@ const nav = [
   { id: "profile" as Tab, label: "Profile", icon: User },
 ];
 
+const tabPaths: Record<Tab, string> = {
+  discover: "/",
+  chats: "/messages",
+  store: "/store",
+  profile: "/profile",
+};
+
 function IconButton({ children, label, onClick }: { children: React.ReactNode; label: string; onClick?: () => void }) {
   return (
     <button className="icon-button" aria-label={label} onClick={onClick}>
@@ -126,8 +133,8 @@ function IconButton({ children, label, onClick }: { children: React.ReactNode; l
   );
 }
 
-export default function HomePage() {
-  const [activeTab, setActiveTab] = useState<Tab>("discover");
+export function SctrApp({ initialTab = "discover" }: { initialTab?: Tab }) {
+  const [activeTab, setActiveTab] = useState<Tab>(initialTab);
   const [search, setSearch] = useState("");
   const [selectedChat, setSelectedChat] = useState(0);
   const [message, setMessage] = useState("");
@@ -137,16 +144,6 @@ export default function HomePage() {
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    const syncTabFromHash = () => {
-      const tab = window.location.hash.replace("#", "") as Tab;
-      if (nav.some((item) => item.id === tab)) setActiveTab(tab);
-    };
-    syncTabFromHash();
-    window.addEventListener("hashchange", syncTabFromHash);
-    return () => window.removeEventListener("hashchange", syncTabFromHash);
-  }, []);
 
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -173,9 +170,9 @@ export default function HomePage() {
   }
 
   function navigateTo(tab: Tab) {
+    if (tab === activeTab) return;
     setActiveTab(tab);
-    window.history.replaceState(null, "", `#${tab}`);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.location.assign(tabPaths[tab]);
   }
 
   const activeTitle = nav.find((item) => item.id === activeTab)?.label;
@@ -309,6 +306,10 @@ export default function HomePage() {
       {toast && <div className="toast"><Check size={17} /> {toast}</div>}
     </main>
   );
+}
+
+export default function HomePage() {
+  return <SctrApp />;
 }
 
 function DiscoverView({ search, setSearch, products, saved, toggleSaved, openProduct, notify, setActiveTab }: {
