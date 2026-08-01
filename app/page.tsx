@@ -42,6 +42,7 @@ type Tab = "discover" | "chats" | "store" | "profile";
 
 const shops = [
   {
+    slug: "prasad-electronics",
     name: "Prasad Electronics",
     category: "Electronics",
     distance: "0.3 km",
@@ -51,6 +52,7 @@ const shops = [
     color: "#dbe9ff",
   },
   {
+    slug: "paper-and-bean",
     name: "The Paper & Bean",
     category: "Books · Coffee",
     distance: "0.6 km",
@@ -60,6 +62,7 @@ const shops = [
     color: "#f4e8d8",
   },
   {
+    slug: "green-basket",
     name: "Green Basket",
     category: "Fresh produce",
     distance: "0.9 km",
@@ -361,7 +364,7 @@ function DiscoverView({ search, setSearch, products, saved, toggleSaved, openPro
         <div className="section-heading"><div><span className="eyebrow simple">In your neighbourhood</span><h2>Local favourites</h2></div><button onClick={() => notify("All stores are now visible")}>View all <ArrowRight size={15} /></button></div>
         <div className="shop-grid">
           {shops.map((shop, index) => (
-            <article className="shop-card" key={shop.name} onClick={() => notify(`${shop.name} selected`)}>
+            <article className="shop-card" key={shop.name} onClick={() => window.location.assign(`/shops/${shop.slug}`)}>
               <div className="shop-image" style={{ backgroundColor: shop.color }}><img src={shop.image} alt="" /><span className="distance"><MapPin size={12} /> {shop.distance}</span><button aria-label={`Save ${shop.name}`} onClick={(event) => event.stopPropagation()}><Heart size={16} /></button></div>
               <div className="shop-details"><div><span>{shop.category}</span><h3>{shop.name}</h3></div><div className="rating"><Star size={13} fill="currentColor" /> {shop.rating}</div></div>
               <div className="shop-meta"><span className="open-dot" /> Open until {index === 1 ? "8:30" : "7:00"} PM <ChevronRight size={15} /></div>
